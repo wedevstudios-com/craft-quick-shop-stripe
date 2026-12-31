@@ -1,0 +1,47 @@
+{
+    "name": "wedevstudios/craft-quick-shop-stripe",
+    "description": "Cards, Apple Pay, Google Pay and local ways to pay for Quick Shop, with Stripe.",
+    "type": "craft-plugin",
+    "keywords": ["craft", "cms", "craftcms", "craft-plugin", "quick shop", "shop", "ecommerce", "stripe", "payments", "credit card", "apple pay", "google pay"],
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "WeDevStudios",
+            "homepage": "https://wedevstudios.com"
+        }
+    ],
+    "support": {
+        "email": "support@wedevstudios.com",
+        "issues": "https://github.com/wedevstudios-com/craft-quick-shop-stripe/issues?state=open",
+        "source": "https://github.com/wedevstudios-com/craft-quick-shop-stripe",
+        "docs": "https://github.com/wedevstudios-com/craft-quick-shop-stripe/blob/main/docs/README.md"
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "craftcms/cms": "^4.17.0 || ^5.12.0 || ^6.0.0-beta.6",
+        "wedevstudios/craft-quick-shop": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "wedevstudios\\quickshopstripe\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "wedevstudios\\quickshopstripe\\tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "name": "Quick Shop Stripe",
+        "handle": "quick-shop-stripe",
+        "developer": "WeDevStudios",
+        "developerUrl": "https://wedevstudios.com",
+        "developerEmail": "support@wedevstudios.com",
+        "documentationUrl": "https://github.com/wedevstudios-com/craft-quick-shop-stripe/blob/main/docs/README.md",
+        "changelogUrl": "https://raw.githubusercontent.com/wedevstudios-com/craft-quick-shop-stripe/main/CHANGELOG.md",
+        "class": "wedevstudios\\quickshopstripe\\Plugin"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

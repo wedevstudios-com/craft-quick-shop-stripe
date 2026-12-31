@@ -1,0 +1,89 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Runs the add-on's tests with the packages of a test site, which has Quick Shop, the add-on and Pest. Craft is started by
+ * the tests of Quick Shop, in databases of their own: “_3” after the name.
+ *
+ * Usage: tests/run 4|5|6 [pest options], or without a version for all three at once
+ * The sites are found at ../../qshop-craft4, 5 and 6, and Quick Shop at ../quick-shop. QSHOP_TEST_DB is pgsql, mysql or
+ * mariadb. Craft 4 runs on PHP 8.4.
+ */
+
+declare(strict_types=1);
+
+use Pest\Kernel;
+use Pest\Panic;
+use Pest\TestSuite;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Output\ConsoleOutput;
+
+$root = dirname(__DIR__);
+$major = $_SERVER['argv'][1] ?? '';
+if (!in_array($major, ['4', '5', '6'], true)) {
+    $running = [];
+    foreach ([4, 5, 6] as $each) {
+        $log = tempnam(sys_get_temp_dir(), 'qshop');
+        $running[$each] = [proc_open([PHP_BINARY, __FILE__, (string)$each, '--colors=never', ...array_slice($_SERVER['argv'], 1)], [1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']], $pipes), $log];
+    }
+    $failed = false;
+    foreach ($running as $each => [$process, $log]) {
+        $code = proc_close($process);
+        $failed = $failed || $code !== 0;
+        echo "== Craft $each: exit $code\n", $code === 0 ? implode("\n", preg_grep('/Tests:|OK/', file($log, FILE_IGNORE_NEW_LINES)) ?: []) . "\n" : file_get_contents($log);
+        unlink($log);
+    }
+    exit($failed ? 1 : 0);
+}
+if ($major === '4' && PHP_VERSION_ID >= 80500) {
+    $php = getenv('QSHOP_CRAFT4_PHP') ?: '/opt/homebrew/opt/php@8.4/bin/php';
+    if (is_executable($php)) {
+        pcntl_exec($php, $_SERVER['argv']);
+    }
+}
+array_splice($_SERVER['argv'], 1, 1);
+$site = getenv("QSHOP_CRAFT{$major}_ROOT") ?: dirname($root, 2) . "/qshop-craft$major";
+$shop = getenv('QSHOP_ROOT') ?: dirname($root) . '/quick-shop';
+foreach (["$site/vendor/autoload.php", "$shop/tests/Pest.php"] as $file) {
+    if (!is_file($file)) {
+        fwrite(STDERR, "$file isn’t there.\n");
+        exit(1);
+    }
+}
+
+// Pretended keys, put together so that nothing here looks like a real one.
+$environment = [
+    "QSHOP_CRAFT{$major}_ROOT" => $site,
+    'QSHOP_TEST_SITE' => $site,
+    'QSHOP_TESTS' => "$shop/tests",
+    'QSHOP_TEST_PART' => getenv('QSHOP_TEST_PART') ?: '3',
+    'QSHOP_TEST_ADDON' => 'quick-shop-stripe',
+    'QSHOP_TEST_ADDON_SETUP' => __DIR__ . '/setup.php',
+    'STRIPE_TEST_PUBLISHABLE' => implode('_', ['pk', 'test', 'placeholder']),
+    'STRIPE_TEST_SECRET' => implode('_', ['sk', 'test', 'placeholder']),
+    'STRIPE_TEST_LIVE' => implode('_', ['sk', 'live', 'placeholder']),
+    'STRIPE_TEST_SIGNING' => 'test-signing-secret',
+];
+foreach ($environment as $name => $value) {
+    putenv("$name=$value");
+    $_ENV[$name] = $_SERVER[$name] = $value;
+}
+
+$_SERVER['COLLISION_PRINTER'] = 'DefaultPrinter';
+$arguments = $originalArguments = $_SERVER['argv'];
+$arguments[] = $originalArguments[] = "--configuration=$root/phpunit.xml";
+$GLOBALS['_composer_bin_dir'] = "$site/vendor/bin";
+require "$site/vendor/autoload.php";
+require __DIR__ . '/bootstrap.php';
+
+$input = new ArgvInput();
+$testSuite = TestSuite::getInstance($root, 'tests');
+$output = new ConsoleOutput(ConsoleOutput::VERBOSITY_NORMAL, $input->getParameterOption('--colors', 'always') !== 'never');
+try {
+    $kernel = Kernel::boot($testSuite, $input, $output);
+    $result = $kernel->handle($originalArguments, $arguments);
+    $kernel->terminate();
+} catch (Throwable $e) {
+    Panic::with($e);
+}
+exit($result);

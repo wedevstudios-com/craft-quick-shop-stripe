@@ -1,0 +1,14 @@
+# Runs with the PHPStan of a test site: see tests/static.
+parameters:
+    level: 6
+    paths:
+        - src
+    bootstrapFiles:
+        - tests/stan.php
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        - identifier: missingType.iterableValue
+        # Craft::$app's service getters, which Yii's declaration of it doesn't have.
+        - '#^Call to an undefined method yii\\console\\Application\|yii\\web\\Application(<[^>]+>)?::get[A-Za-z]+\(\)\.$#'
+        - '#^Call to an undefined method yii\\base\\View::renderTemplate\(\)\.$#'

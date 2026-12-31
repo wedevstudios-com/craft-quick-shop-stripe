@@ -1,0 +1,59 @@
+{% import '_includes/forms' as forms %}
+{# Craft 6 leaves no room between the fields of a plugin's settings, and has no colour for warnings. #}
+<style>
+.qshop-stripe > * + *, .qshop-stripe > hr { margin-block-start: 24px; }
+.qshop-stripe > hr + h2 { margin-block-end: 0; }
+.qshop-stripe > .warning { color: #a13f00; }
+</style>
+<div class="qshop-stripe">
+{% if not hasShop %}
+<p class="warning has-icon"><span class="icon" aria-hidden="true"></span> <span>{{ 'This add-on needs the plugin Quick Shop, which isn’t installed.'|t('quick-shop-stripe') }}</span></p>
+{% endif %}
+{{ forms.lightswitchField({
+  label: 'Customers can pay with Stripe'|t('quick-shop-stripe'),
+  instructions: 'Cards, Apple Pay, Google Pay and whatever else you turn on at Stripe, in a form on your own checkout.'|t('quick-shop-stripe'),
+  id: 'enabled', name: 'enabled', on: settings.enabled, errors: settings.getErrors('enabled'),
+}) }}
+<hr>
+<h2>{{ 'Keys'|t('quick-shop-stripe') }}</h2>
+<p>{{ 'Stripe has them under “Developers”, “API keys”. Put them into this site’s environment, such as its .env file, and name the variables here. Whether it’s a test or real money is in the keys themselves.'|t('quick-shop-stripe') }}</p>
+{{ forms.autosuggestField({
+  label: 'Publishable key'|t('quick-shop-stripe'), class: 'ltr',
+  id: 'publishableKey', name: 'publishableKey', value: settings.publishableKey, suggestEnvVars: true, required: true, errors: settings.getErrors('publishableKey'),
+}) }}
+{{ forms.autosuggestField({
+  label: 'Secret key'|t('quick-shop-stripe'), class: 'ltr',
+  instructions: 'A restricted key works as well.'|t('quick-shop-stripe'),
+  id: 'secretKey', name: 'secretKey', value: settings.secretKey, suggestEnvVars: true, required: true, errors: settings.getErrors('secretKey'),
+}) }}
+{% if hasShop and settings.enabled %}
+{% if settings.problem() %}<p class="warning has-icon"><span class="icon" aria-hidden="true"></span> <span>{{ settings.problem() }}</span></p>
+{% else %}<p>{{ (settings.isTest() ? 'These keys are for test mode: nobody pays real money.' : 'These keys are for real money.')|t('quick-shop-stripe') }} <a href="{{ cpUrl('quick-shop/settings/payment') }}">{{ 'Connect Stripe with the shop'|t('quick-shop-stripe') }}</a></p>{% endif %}
+{% endif %}
+<hr>
+<h2>{{ 'At the checkout'|t('quick-shop-stripe') }}</h2>
+{{ forms.textField({
+  label: 'Name'|t('quick-shop-stripe'), placeholder: 'Card and more'|t('quick-shop-stripe'), maxlength: 255,
+  id: 'label', name: 'label', value: settings.label, errors: settings.getErrors('label'),
+}) }}
+{{ forms.textField({
+  label: 'Text below it'|t('quick-shop-stripe'), maxlength: 255,
+  id: 'text', name: 'text', value: settings.text, errors: settings.getErrors('text'),
+}) }}
+{{ forms.lightswitchField({
+  label: 'Customers can save cards'|t('quick-shop-stripe'),
+  instructions: 'Only those who signed in, and only when they tick the box. Stripe keeps the cards; your site never sees them.'|t('quick-shop-stripe'),
+  id: 'saveCards', name: 'saveCards', on: settings.saveCards,
+}) }}
+{{ forms.lightswitchField({
+  label: 'Only hold the money at first'|t('quick-shop-stripe'),
+  instructions: 'You take it with a button on the order, usually within 7 days. After that the bank lets go of it. Ways to pay that can’t hold money aren’t offered then.'|t('quick-shop-stripe'),
+  id: 'hold', name: 'hold', on: settings.hold,
+}) }}
+<hr>
+{{ forms.autosuggestField({
+  label: 'Signing secret'|t('quick-shop-stripe'), class: 'ltr',
+  instructions: 'Not needed: the shop asks Stripe about every message it gets. With the signing secret of the webhook in Stripe, messages without the right signature are refused before that.'|t('quick-shop-stripe'),
+  id: 'webhookSecret', name: 'webhookSecret', value: settings.webhookSecret, suggestEnvVars: true, errors: settings.getErrors('webhookSecret'),
+}) }}
+</div>

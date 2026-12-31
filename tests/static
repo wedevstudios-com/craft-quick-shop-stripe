@@ -1,0 +1,18 @@
+#!/bin/bash
+# Static analysis against Craft 4, 5 and 6 with the packages of the test sites, and the coding standard with that of Quick
+# Shop, which is in the folder next to this one.
+root=$(cd "$(dirname "$0")/.." && pwd); sites=$(cd "$root/../.." && pwd); shop="$root/../quick-shop"
+php4=${QSHOP_CRAFT4_PHP:-/opt/homebrew/opt/php@8.4/bin/php}; [ -x "$php4" ] || php4=php
+dir=$(mktemp -d); failed=0
+(cd "$root" && php -d error_reporting=0 "$shop/vendor/bin/ecs" check --no-progress-bar "$@" > "$dir/style" 2>&1; echo $? > "$dir/style.code") &
+for v in 4 5 6; do
+  php=php; [ $v = 4 ] && php=$php4
+  stan="$sites/qshop-craft$v/vendor/bin/phpstan"; [ -f "$stan" ] || stan="$shop/vendor/bin/phpstan"
+  (cd "$root/tests" && QSHOP_STAN_SITE="$sites/qshop-craft$v" "$php" "$stan" analyse -c "$root/phpstan.neon" --memory-limit=2G --no-progress --error-format=raw --autoload-file="$sites/qshop-craft$v/vendor/autoload.php" > "$dir/craft$v" 2>/dev/null; echo $? > "$dir/craft$v.code") &
+done
+wait
+for name in style craft4 craft5 craft6; do
+  code=$(cat "$dir/$name.code"); echo "== $name: $code"
+  [ "$code" = 0 ] || { failed=1; grep -v "^ *$" "$dir/$name" | cut -c1-900 | head -40; }
+done
+rm -r "$dir"; exit $failed

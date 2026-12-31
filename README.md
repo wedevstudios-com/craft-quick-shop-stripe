@@ -17,7 +17,7 @@ with your Stripe account.
 
 ## Requirements
 
-- Craft CMS 4.17, 5.12 or 6, and PHP 8.2 or later
+- Craft CMS 4.17, 5.12 or 6.0 beta 7, or later, and PHP 8.2 or later
 - Quick Shop 1.0 or later
 - A Stripe account
 

@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QSHOP_TEST_PGSQL_HOST: 127.0.0.1
+  QSHOP_TEST_PGSQL_PORT: 5432
+  QSHOP_TEST_PGSQL_DATABASE4: quickshop_test
+  QSHOP_TEST_PGSQL_DATABASE5: quickshop_test
+  QSHOP_TEST_PGSQL_DATABASE6: quickshop_test
+  QSHOP_TEST_PGSQL_USER: qshop
+  QSHOP_TEST_PGSQL_PASSWORD: qshop
+  QSHOP_TEST_MYSQL_HOST: 127.0.0.1
+  QSHOP_TEST_MYSQL_PORT: 3306
+  QSHOP_TEST_MYSQL_DATABASE4: quickshop_test
+  QSHOP_TEST_MYSQL_DATABASE5: quickshop_test
+  QSHOP_TEST_MYSQL_DATABASE6: quickshop_test
+  QSHOP_TEST_MYSQL_USER: qshop
+  QSHOP_TEST_MYSQL_PASSWORD: qshop
+
+jobs:
+  tests:
+    name: Craft ${{ matrix.craft }} · PHP ${{ matrix.php }} · ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        craft: ['4', '5', '6']
+        db: [pgsql, mysql]
+        include:
+          - {craft: '4', php: '8.2'}
+          - {craft: '5', php: '8.3'}
+          - {craft: '6', php: '8.5'}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: qshop
+          POSTGRES_PASSWORD: qshop
+          POSTGRES_DB: quickshop_test_3
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: quickshop_test_3
+          MYSQL_USER: qshop
+          MYSQL_PASSWORD: qshop
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      QSHOP_TEST_DB: ${{ matrix.db }}
+      SITE: ${{ github.workspace }}/site
+      QSHOP_CRAFT4_ROOT: ${{ github.workspace }}/site
+      QSHOP_CRAFT5_ROOT: ${{ github.workspace }}/site
+      QSHOP_CRAFT6_ROOT: ${{ github.workspace }}/site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: quick-shop-stripe
+      - uses: actions/checkout@v7
+        with:
+          repository: wedevstudios-com/craft-quick-shop
+          path: quick-shop
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, curl, dom, intl, mbstring, pcntl, pdo_pgsql, pdo_mysql, zip, gd
+          coverage: none
+      - run: quick-shop-stripe/.github/scripts/setup-site.sh ${{ matrix.craft }} "$GITHUB_WORKSPACE" "$SITE"
+      - name: Static analysis
+        if: matrix.db == 'pgsql'
+        working-directory: quick-shop-stripe/tests
+        run: QSHOP_STAN_SITE="$SITE" php "$SITE/vendor/bin/phpstan" analyse -c ../phpstan.neon --memory-limit=2G --no-progress --autoload-file="$SITE/vendor/autoload.php"
+      - run: php quick-shop-stripe/tests/run ${{ matrix.craft }}

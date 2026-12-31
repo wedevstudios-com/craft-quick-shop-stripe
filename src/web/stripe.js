@@ -14,13 +14,16 @@ const load = (src) => (script ??= new Promise((resolve, reject) => {
   document.head.append(element);
 }));
 
+const isClear = (color) => color === 'transparent' || color.endsWith(', 0)');
+
 /** The form looks like the page around it. */
 const look = (box) => {
   const page = getComputedStyle(box);
-  const button = document.querySelector('.qshop-order, .qshop button');
-  const accent = button ? getComputedStyle(button).backgroundColor : '';
+  // Some buttons have no colour of their own, such as the one of the search.
+  const accent = [...document.querySelectorAll('.qshop-order'), ...document.querySelectorAll('.qshop button')]
+    .map((button) => getComputedStyle(button).backgroundColor).find((color) => !isClear(color));
   let ground = box;
-  while (ground.parentElement && ['transparent', 'rgba(0, 0, 0, 0)'].includes(getComputedStyle(ground).backgroundColor)) ground = ground.parentElement;
+  while (ground.parentElement && isClear(getComputedStyle(ground).backgroundColor)) ground = ground.parentElement;
   const background = getComputedStyle(ground).backgroundColor;
   const [red = 255, green = 255, blue = 255, alpha = 1] = (background.match(/[\d.]+/g) ?? []).map(Number);
   const isDark = alpha > 0 && (red * 299 + green * 587 + blue * 114) / 1000 < 128;
@@ -31,7 +34,7 @@ const look = (box) => {
     variables: {
       colorText: page.color,
       ...(alpha > 0 ? {colorBackground: background} : {}),
-      ...(accent && !accent.endsWith(', 0)') ? {colorPrimary: accent} : {}),
+      ...(accent ? {colorPrimary: accent} : {}),
       fontFamily: page.fontFamily,
       fontSizeBase: page.fontSize,
       ...(input ? {borderRadius: getComputedStyle(input).borderRadius} : {}),

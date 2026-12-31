@@ -91,11 +91,14 @@ try {
   const card = page.locator('#fake-card');
   const order = page.locator('[data-qshop-leave]');
   const alert = page.locator('[data-qshop-paynote]');
+  // The form has the colour of the shop's button, not of the first one on the page.
+  const inColour = async () => check('colour', ...await page.evaluate(() => [window.seen.setUp.appearance.variables.colorPrimary, getComputedStyle(document.querySelector('.qshop-order, form:has([data-qshop-pay]) button')).backgroundColor]));
   const settled = () => page.waitForFunction(() => !document.querySelector('[aria-busy]'));
   if (orderUrl) {
     // The page of an order that was made and not paid.
     await page.goto(orderUrl.replace(`https://${site}`, host));
     await card.waitFor();
+    await inColour();
     await card.fill('ok');
     await page.locator('form:has([data-qshop-pay]) button').first().click();
     await page.waitForFunction(() => !document.querySelector('[data-qshop-pay]'));
@@ -103,14 +106,15 @@ try {
   } else {
     await page.goto(`${host}/checkout`);
     await card.waitFor();
-    check('amount', await page.evaluate(() => window.seen.amounts), [5480]);
+    await inColour();
+    check('amount', await page.evaluate(() => window.seen.amounts), [4990]);
     await card.fill('declined');
 
     // The rest of the page changes; the form stays, with what's in it, and hears of the new amount.
-    await page.getByLabel('Without hurry').check();
+    await page.getByLabel('Parcel').check();
     await page.waitForFunction(() => window.seen.amounts.length > 1);
     await settled();
-    check('new amount', await page.evaluate(() => window.seen.amounts.at(-1)), 4990);
+    check('new amount', await page.evaluate(() => window.seen.amounts.at(-1)), 5480);
     check('card kept', await card.inputValue(), 'declined');
 
     // Nothing is ordered while the form isn't filled in.
@@ -137,7 +141,7 @@ try {
     await order.click();
     await page.waitForURL(/\/order\?/);
     const all = JSON.parse(readFileSync(stripeFile, 'utf8'));
-    check('one payment', Object.values(all.payment_intents).map((intent) => [intent.status, intent.amount]), [['succeeded', 4990]]);
+    check('one payment', Object.values(all.payment_intents).map((intent) => [intent.status, intent.amount]), [['succeeded', 5480]]);
     check('mounted once', await page.evaluate(() => document.querySelectorAll('#fake-card').length), 0);
   }
   check('problems', problems, []);

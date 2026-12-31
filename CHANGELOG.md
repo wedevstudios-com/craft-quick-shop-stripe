@@ -1,6 +1,6 @@
 # Release Notes for Quick Shop Stripe
 
-## Unreleased
+## 1.0.0 - 2026-12-31
 
 ### Added
 - Stripe's payment form on the checkout and the order page of Quick Shop, with cards, Apple Pay, Google Pay and the
